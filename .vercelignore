@@ -1,0 +1,10 @@
+node_modules
+dist
+public/ocr
+public/logo-casiopea.png
+.claude
+.DS_Store
+docs
+tsconfig.tsbuildinfo
+*.test.ts
+.env*
