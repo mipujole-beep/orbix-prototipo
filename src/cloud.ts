@@ -21,5 +21,7 @@ export async function loadDemoFromCloud(tenant = DEMO_TENANT): Promise<Db> {
     out[key] = (data as { id: string; data: unknown }[]).sort((a, b) => a.id.localeCompare(b.id, 'es', { numeric: true })).map((r) => r.data);
   }));
   if (!(out.entities as unknown[]).length) throw new Error('La demo en Supabase está vacía.');
+  // Defensa: si el texto llegó con la codificación dañada (p. ej. "MÃ©xico" o "M√©xico"), no se usa.
+  if (/[√]|Ã[©¡­³º±]/.test(JSON.stringify(out))) throw new Error('Los datos de Supabase llegaron con acentos dañados; se usa el ejemplo local.');
   return parseBackup(JSON.stringify({ ...out, audit: [{ at: new Date().toISOString(), who: 'sistema', action: 'Datos de demostración leídos desde Supabase' }] }));
 }

@@ -1,40 +1,84 @@
-# Orbix by Casiopea — prototipo piloto (concurso)
-Prototipo local con **datos sintéticos**. No es producción. Reglas normativas inactivas hasta validación jurídica (D02).
+<div align="center">
 
-Arrancar: `npm run dev` → http://127.0.0.1:5180 · Pruebas: `npx vitest run` (8 pruebas)
+<img src="public/brand/orbix-logo-primary.svg" alt="Orbix by Casiopea" height="64" />
 
-Incluye (v2, rediseño estilo Casiopea): ficha viva por sociedad (salud corporativa, matriz de cumplimiento, información general con duración/domicilios/objeto vs SAT/sucursales/cláusula de extranjeros/fedatario, integración del capital, órganos de administración y vigilancia con renovación, directivos y apoderados, beneficiario controlador registrado vs candidatos por cadena), matriz del grupo, lector IA de poderes y constituciones (detecta notario/escritura vs corredor/póliza y alerta incompetencias), sección Aprende (notario vs corredor, glosario, quiz). Antes: sociedades (capital conciliado, cadenas indirectas con detección de ciclos), Corporate Chart (React Flow + ELK),
-Relación Poderes (vigente/por vencer/vencido/revocado), **piloto IA de escritura de poder** (motor determinista con citas por línea;
-IA local Ollama opcional con verificación de cita; proveedor externo bloqueado hasta D04; aprobación humana obligatoria; texto del documento
-tratado como dato), exportación Excel (5 hojas + metadatos, fórmulas neutralizadas, sin inmuebles), ES/EN y bitácora.
+### Gobierno corporativo vivo para grupos empresariales mexicanos
 
-Pendiente para después (decisión PO): ADR Vite vs Next.js (SPEC §9), backend/BD con aislamiento por tenant y autenticación, D02 legal,
-D04 privacidad, D05 sistema de diseño formal, revisión independiente, OCR/PDF, ancho de tablas en pantallas angostas.
+**[▶ Abrir la demo](https://orbix-prototipo.vercel.app)** · sin registro · datos 100 % sintéticos
 
-## Pendiente antes del piloto en Vercel + Supabase (orden sugerido)
-1. Decidir ADR de arquitectura: seguir en Vite (SPA) + Supabase, o migrar a Next.js (SPEC §9). Recomendado: Vite + Supabase para el piloto.
-2. Proyecto Supabase de pruebas (región, plan, costo aprobados por PO) y esquema SQL con migraciones: tenants, sociedades, titularidades, poderes, órganos, asambleas, obligaciones, documentos, bitácora.
-3. Autenticación (Supabase Auth) y roles; políticas RLS por tenant y por sociedad; prueba de dos tenants que no se ven entre sí.
-4. Reemplazar localStorage por la base de datos (lectura/escritura, aprobaciones con usuario real en bitácora; bitácora no borrable).
-5. Almacenamiento de documentos (Supabase Storage privado, por tenant) y lectura de PDF (texto; OCR después).
-6. IA: decidir local (Ollama no sirve en Vercel) vs proveedor externo con contrato (sin entrenamiento, retención, región) — revisión de privacidad D04; clave solo en servidor (Edge Function), nunca en el navegador.
-7. Importador Excel real con vista previa (sin ejecutar fórmulas), solo cuando 2–4 estén listos.
-8. Variables de entorno y secretos en Vercel/Supabase; nada en el repo. Repositorio Git (hoy no hay) + gitleaks.
-9. Validación jurídica (D02) del contenido legal y de las reglas de la matriz; hasta entonces quedan como "indicativas".
-10. Pruebas mínimas SPEC §10 (aislamiento, revocación, idempotencia, fórmulas maliciosas, bilingüe) y revisión independiente de seguridad.
-11. Aviso de privacidad, términos del piloto y consentimiento de los usuarios piloto; datos reales solo con aprobación expresa.
-12. Fuentes de marca autoalojadas (OFL) y verificación con el sitio de Casiopea.
+<img src="docs/img/ficha-viva.png" alt="Ficha viva de una sociedad en Orbix, con el recorrido guiado abierto" width="900" />
 
-## Dependencias añadidas
-- pdfjs-dist 6.5.438 (Apache-2.0), aprobada por la PO el 2026-12-11, para leer PDF en el Lector IA. Se carga solo al subir un PDF.
-- tesseract.js 7.0.0 (Apache-2.0) y @tesseract.js-data/spa 1.0.0 (MIT), aprobadas por la PO el 2026-12-11, para OCR local de escaneos y fotos. Sus archivos se copian a public/ocr antes de dev/build; no se usa ningún CDN.
+</div>
 
-## Ajustes e IA (V8)
-- **Ajustes**: plazos de aviso, umbral indicativo de BC, OCR (calidad, páginas, auto-rotación, forzar OCR), proveedor de IA y su clave, catálogo de tipos sociales, personas, respaldo/restauración/borrado.
-- **IA conectable**: Claude (SDK oficial de Anthropic, modelo por defecto `claude-opus-5-5`), ChatGPT, Gemini, Mistral, OpenRouter, cualquier API compatible con OpenAI y Ollama local. La clave la pone el usuario y vive solo en su navegador. Cada valor propuesto debe traer una cita literal del documento o se descarta.
-- La CSP (`vercel.json`) permite `connect-src https:` para admitir proveedores personalizados.
-- Pendiente: revisión de privacidad D04 antes de usar proveedores externos con documentos reales.
+---
 
-## Docling y Supabase (V9)
-- **Docling** (MIT, `../casiopea-orbix-studio/references/docling-main`) se conecta como servicio externo vía `docling-serve` (`POST /v1/convert/file`, Markdown). Se activa en Ajustes; si no responde, la app usa pdf.js + OCR del navegador. Instalado el 2026-12-11 en `~/docling-env` (docling-serve 1.41.0, MIT); se abre con `~/docling-env/bin/docling-serve run --host 127.0.0.1`. Probado con la póliza sintética: 15/15 campos con cita desde la app local.
-- **Supabase**: esquema y RLS en `supabase/migrations/0001_orbix_schema.sql`; exportación SQL desde Ajustes; guía en `docs/SUPABASE-MANUAL.md`. La app todavía no usa Supabase (requiere aprobar `@supabase/supabase-js`).
+## El problema
+
+En un grupo empresarial, la verdad corporativa de cada sociedad está regada en escrituras, pólizas, actas, libros y hojas de Excel. Nadie puede contestar rápido preguntas básicas:
+
+- ¿Quién es dueño de qué, directa e indirectamente?
+- ¿Quién puede firmar hoy, con qué facultades y hasta cuándo?
+- ¿Cuándo vence el consejo o el comisario? ¿Qué asambleas faltan?
+- ¿Quién es el beneficiario controlador?
+
+Juntar esa información para una auditoría, un crédito o un trámite toma días, y los errores (un poder vencido, un aumento de capital sin inscribir, porcentajes que no cuadran) pasan inadvertidos.
+
+## La solución
+
+Orbix convierte los documentos corporativos en una **ficha viva** por sociedad y en un **Corporate Chart** del grupo, siempre al día.
+
+| | |
+|---|---|
+| 🗂️ **Ficha viva** | Cada sociedad en una página: qué está en orden, qué hay que atender y el siguiente paso. El semáforo sale de los datos y su evidencia. |
+| 🕸️ **Corporate Chart** | Cadena de propiedad con porcentajes directos e indirectos, detección de ciclos y beneficiario controlador explicado paso a paso. |
+| 📄 **Lector IA con citas** | Sube un PDF o una foto de una escritura o póliza. La IA propone cada dato **con su cita literal**; si no hay cita, se descarta. Una persona aprueba antes de guardar. |
+| ✍️ **Poderes** | Quién puede firmar y hasta cuándo: vigente, por vencer, vencido o revocado. |
+| 📊 **Exportar a Excel** | El Corporate Chart completo en un clic, con fórmulas neutralizadas. |
+| 🧾 **Bitácora** | Cada cambio queda registrado con fecha y autor. |
+
+## Pruébalo en 60 segundos
+
+1. Abre **https://orbix-prototipo.vercel.app** — un **recorrido guiado** de 5 pasos te lleva por lo esencial.
+2. En **Corporate Chart**, haz clic en una sociedad para abrir su ficha.
+3. En **Lector IA**, usa la **póliza sintética de ejemplo** y mira cómo cada dato llega con su cita.
+4. Pulsa **⌘K** (o **Ctrl K**) para saltar a cualquier sociedad o sección.
+5. **Exportar Excel**, arriba a la derecha.
+
+## Cómo está hecho
+
+```
+Documento (PDF / foto)
+   │  pdf.js · OCR en el navegador (Tesseract) · Docling opcional
+   ▼
+Texto ──► IA elegida por el usuario (Claude, ChatGPT, Gemini, Mistral, Ollama…)
+   │        └─ cada valor debe traer su cita literal, o se descarta
+   ▼
+Aprobación humana ──► Ficha viva · Corporate Chart · Poderes · Bitácora
+   ▼
+Supabase (Postgres + RLS por organización) · Exportación a Excel
+```
+
+- **Frontend:** React 19 + TypeScript + Vite, organigrama con React Flow + ELK. Publicado en Vercel.
+- **Datos:** Supabase con Row Level Security por organización. La demo pública es de solo lectura: cualquiera la ve, nadie sin cuenta puede escribir.
+- **IA:** el usuario conecta el proveedor que quiera; la clave vive solo en su navegador. Claude vía el SDK oficial de Anthropic.
+- **Documentos:** pdf.js y OCR local (nada sale del navegador si no se activa la IA); conector opcional a Docling para escaneos difíciles.
+
+## Principios
+
+- **La IA propone, las personas aprueban.** Ningún dato entra sin cita y sin revisión.
+- **Sin datos inventados.** Lo que no tiene evidencia se marca como pendiente, no como cumplido.
+- **Privacidad primero.** Esta demo usa solo datos sintéticos. Las reglas normativas quedan inactivas hasta su validación jurídica.
+
+## Correrlo localmente
+
+```bash
+npm install
+npm run dev      # http://localhost:5180
+npm test         # pruebas con Vitest
+```
+
+Esquema de base de datos en [`supabase/migrations`](supabase/migrations) y guía en [`docs/SUPABASE-MANUAL.md`](docs/SUPABASE-MANUAL.md). Notas técnicas del prototipo en [`docs/NOTAS-TECNICAS.md`](docs/NOTAS-TECNICAS.md).
+
+---
+
+<div align="center"><sub>Orbix by Casiopea · prototipo piloto · datos sintéticos</sub></div>

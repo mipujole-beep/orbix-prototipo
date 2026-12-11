@@ -13,6 +13,7 @@ import SettingsView from './SettingsView';
 import { extractPdfText } from './pdf';
 import { ocrPdf, ocrImage, buildScannedSample, type OcrResult } from './ocr';
 import { convertWithDocling } from './docling';
+import { Tour, Palette, tourSeen } from './Extras';
 
 type View = 'panel' | 'group' | 'chart' | 'powers' | 'pilot' | 'learn' | 'audit' | 'settings';
 const USER = 'Usuario demo (PO)';
@@ -44,6 +45,12 @@ export default function App() {
   const [entityId, setEntityId] = useState('E1');
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [touring, setTouring] = useState(() => !tourSeen());
+  const [palette, setPalette] = useState(false);
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPalette((p) => !p); } };
+    window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k);
+  }, []);
   useEffect(() => save(db), [db]);
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
   useEffect(() => { window.scrollTo({ top: 0 }); }, [view, entityId]);
@@ -62,11 +69,13 @@ export default function App() {
           {nav.map(([v, label]) => <button key={v} className={`tn ${view === v ? 'on' : ''}`} aria-current={view === v ? 'page' : undefined} onClick={() => setView(v)}>{label}</button>)}
         </nav>
         <div className="top-actions">
+          <button className="kbar" onClick={() => setPalette(true)} title={tx('Buscar (⌘K)', 'Search (⌘K)')}><span>{tx('Buscar', 'Search')}</span><kbd>⌘K</kbd></button>
+          <button className="lang" onClick={() => setTouring(true)}>{tx('Recorrido', 'Tour')}</button>
           <button className="lang" onClick={() => setLang(lang === 'es' ? 'en' : 'es')}>{lang === 'es' ? 'English' : 'Español'}</button>
           <button className="btn-s" onClick={doExport}>{tx('Exportar Excel', 'Export Excel')}</button>
         </div>
       </header>
-      <main className="main">
+      <main className="main" key={view}>
         {view === 'panel' && <Panel db={db} lang={lang} id={entityId} setId={setEntityId} go={setView} onAdd={() => setAdding(true)} onEdit={() => setEditing(true)} />}
         {view === 'group' && <Group db={db} lang={lang} open={open} />}
         {view === 'chart' && <><Eyebrow left={tx('Corporate Chart', 'Corporate Chart')} right={tx('Corte al ', 'As of ') + TODAY} /><h1 className="display">{tx('El grupo, ', 'The group, ')}<em>{tx('de un vistazo', 'at a glance')}<span className="dot" /></em></h1><p className="lead">{tx('El organigrama reúne, en una sola vista, quién es dueño de cada sociedad y la información esencial de cada una: su capital, quién la administra y hasta cuándo, quién la vigila, quién la representa, quién es su beneficiario controlador y cómo va su cumplimiento. En la segunda pestaña se explica, paso a paso, cómo se identifica al beneficiario controlador.', 'One view of who owns each company plus its essentials: capital, management and term, oversight, representatives, beneficial owner and compliance. The second tab explains, step by step, how the beneficial owner is identified.')}</p><div className="row" style={{ marginBottom: 14 }}><button className="btn-o" onClick={() => setAdding(true)}>+ {tx('Agregar sociedad', 'Add company')}</button></div><Chart db={db} lang={lang} onOpen={open} /></>}
@@ -78,6 +87,8 @@ export default function App() {
         {editing && db.entities.some((x) => x.id === entityId) && <EditEntity db={db} entityId={entityId} lang={lang} onClose={() => setEditing(false)} onSave={(d, m) => { setDb({ ...d, audit: m ? [{ at: new Date().toISOString(), who: USER, action: m }, ...d.audit] : d.audit }); setEditing(false); }} onDelete={() => { const n = db.entities.find((x) => x.id === entityId)?.name ?? ''; const d = deleteEntity(db, entityId); setDb({ ...d, audit: [{ at: new Date().toISOString(), who: USER, action: `${tx('Sociedad eliminada', 'Company deleted')}: ${n}` }, ...d.audit] }); setEditing(false); setEntityId(d.entities[0]?.id ?? ''); }} />}
         {adding && <AddEntity db={db} lang={lang} onClose={() => setAdding(false)} onRead={() => { setAdding(false); setView('pilot'); }} onSave={(e, ps, hs, m) => { setDb((d) => ({ ...d, entities: [...d.entities, e], parties: [...d.parties, ...ps], holdings: [...d.holdings, ...hs] })); log(m); setAdding(false); open(e.id); }} />}
       </main>
+      {touring && <Tour lang={lang} go={setView} onClose={() => setTouring(false)} />}
+      {palette && <Palette db={db} lang={lang} nav={nav} go={setView} open={open} onClose={() => setPalette(false)} />}
       <footer className="foot">
         <span>{tx('Datos sintéticos · prototipo piloto · reglas normativas inactivas hasta validación jurídica (D02)', 'Synthetic data · pilot prototype · regulatory rules inactive until legal validation (D02)')}</span>
         <button className="link" onClick={() => { setDb(reset()); setView('panel'); setEntityId('E1'); }}>{tx('Restablecer demo', 'Reset demo')}</button>
