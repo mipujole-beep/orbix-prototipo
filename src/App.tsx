@@ -1,8 +1,12 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Db, Entity, load, hasLocalData, save, reset, powerLifecycle, nameOf, holdingFraction, fmtPct, ownershipChains, capitalReconciles, totalUnits, Power, TODAY, complianceMatrix, organStatus, Light, Organ } from './data';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import type { Session } from '@supabase/supabase-js';
+import { Db, Entity, load, save, reset, powerLifecycle, nameOf, holdingFraction, fmtPct, ownershipChains, capitalReconciles, totalUnits, Power, TODAY, complianceMatrix, organStatus, Light, Organ } from './data';
 import { Lang, t, evLabel, stLabel, Key } from './i18n';
 import { buildWorkbook, download } from './export';
-import { loadDemoFromCloud } from './cloud';
+import { loadTenant } from './cloud';
+import { currentSession, onAuth, myWorkspaces, signOut, ARRIVED_TO_SET_PASSWORD, type Workspace } from './auth';
+import Login from './Login';
+import Home from './Home';
 import { extractAuto, SAMPLE_POWER, SAMPLE_CONSTITUTION, REQUIRED, CONST_REQUIRED, CONST_LABELS, ExtractionResult, DocType } from './extract';
 import { PROVIDERS, providerInfo, getKey, extractWithAi, type AiSettings, type ProviderId } from './ai';
 import Chart from './Chart';
@@ -37,34 +41,74 @@ const Eyebrow = ({ left, right }: { left: string; right?: string }) => <div clas
 
 export default function App() {
   const [db, setDb] = useState<Db>(load);
-  // Primera visita: la demo pública se lee desde Supabase; si no responde, se queda el ejemplo local.
-  const [firstVisit] = useState(() => !hasLocalData());
-  useEffect(() => { if (firstVisit) loadDemoFromCloud().then(setDb).catch(() => { /* sin red: ejemplo local */ }); }, [firstVisit]);
+  // Sesión y despacho activo. Con despacho activo los datos vienen de la nube y NO se guardan en este navegador.
+  const [session, setSession] = useState<Session | null>(null);
+  const [workspaces, setWorkspaces] = useState<Workspace[] | null>(null);
+  const [active, setActive] = useState<Workspace | null>(null);
+  const activeRef = useRef<Workspace | null>(null);
+  activeRef.current = active;
+  const [loginMode, setLoginMode] = useState<null | 'password' | 'setpw'>(null);
+  const [acctOpen, setAcctOpen] = useState(false);
+  const [cloudErr, setCloudErr] = useState('');
+  useEffect(() => {
+    currentSession().then((s) => { setSession(s); if (s && ARRIVED_TO_SET_PASSWORD) setLoginMode('setpw'); }).catch(() => {});
+    return onAuth((s, event) => { setSession(s); if (event === 'PASSWORD_RECOVERY') setLoginMode('setpw'); });
+  }, []);
+  const userId = session?.user.id;
+  useEffect(() => {
+    if (!userId) { setWorkspaces(null); if (activeRef.current) { setActive(null); setDb(load()); } return; }
+    let alive = true;
+    myWorkspaces().then((ws) => {
+      if (!alive) return;
+      setWorkspaces(ws);
+      const keep = ws.find((w) => w.tenantId === localStorage.getItem('orbix-ws-v1')) ?? ws[0];
+      if (keep) openWorkspace(keep);
+    }).catch((e) => setCloudErr(String(e instanceof Error ? e.message : e)));
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId]);
+  const openWorkspace = (w: Workspace) => {
+    setCloudErr('');
+    loadTenant(w.tenantId).then((d) => { localStorage.setItem('orbix-ws-v1', w.tenantId); setActive(w); setDb(d); setEntityId(d.entities[0]?.id ?? ''); })
+      .catch((e) => setCloudErr(String(e instanceof Error ? e.message : e)));
+  };
+  const leave = async () => { setAcctOpen(false); await signOut(); setSession(null); };
   const [lang, setLang] = useState<Lang>(() => getSettings().defaultLang);
   const [view, setView] = useState<View>('panel');
   const [entityId, setEntityId] = useState('E1');
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState(false);
-  const [touring, setTouring] = useState(() => !tourSeen());
+  // Página de inicio: se muestra al llegar; dentro de la misma sesión del navegador ya no se repite.
+  // Enlace directo a la demo: …/#demo salta el inicio.
+  const [home, setHome] = useState(() => { if (window.location.hash === '#demo') return false; try { return sessionStorage.getItem('orbix-entered') !== '1'; } catch { return true; } });
+  const enter = (withTour: boolean) => { try { sessionStorage.setItem('orbix-entered', '1'); } catch { /* ignore */ } setHome(false); window.scrollTo({ top: 0 }); if (withTour && !tourSeen()) setTouring(true); };
+  const [touring, setTouring] = useState(false);
   const [palette, setPalette] = useState(false);
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPalette((p) => !p); } };
     window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k);
   }, []);
-  useEffect(() => save(db), [db]);
+  useEffect(() => { if (!active) save(db); }, [db, active]);
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
   useEffect(() => { window.scrollTo({ top: 0 }); }, [view, entityId]);
   const tx = (es: string, en: string) => (lang === 'es' ? es : en);
-  const log = (action: string) => setDb((d) => ({ ...d, audit: [{ at: new Date().toISOString(), who: USER, action }, ...d.audit] }));
+  const who = session?.user.email ?? USER;
+  const log = (action: string) => setDb((d) => ({ ...d, audit: [{ at: new Date().toISOString(), who, action }, ...d.audit] }));
   const open = (id: string) => { setEntityId(id); setView('panel'); window.scrollTo({ top: 0, behavior: 'smooth' }); };
 
   const nav: [View, string][] = [['panel', tx('Ficha viva', 'Live record')], ['group', tx('Matriz del grupo', 'Group matrix')], ['chart', 'Corporate Chart'], ['powers', tx('Poderes', 'Powers')], ['pilot', tx('Lector IA', 'AI reader')], ['learn', tx('Aprende', 'Learn')], ['audit', tx('Bitácora', 'Audit log')], ['settings', tx('Ajustes', 'Settings')]];
   const doExport = () => { download(`orbix-corporate-chart-${TODAY}-${lang}.xls`, buildWorkbook(db, lang), 'application/vnd.ms-excel'); log(tx('Exportación Corporate Chart (Excel)', 'Corporate Chart export (Excel)')); };
 
+  const loginModal = loginMode && <Login lang={lang} initialMode={loginMode} onClose={() => setLoginMode(null)} onDone={() => { setLoginMode(null); enter(false); }} />;
+  if (home) return <>
+    <Home lang={lang} setLang={setLang} signedIn={!!session} onDemo={() => enter(!session)} onLogin={() => setLoginMode('password')} onSignedIn={() => enter(false)} />
+    {loginModal}
+  </>;
+
   return (
     <div className="app">
       <header className="top">
-        <img src="/brand/orbix-logo-primary.svg" alt="Orbix by Casiopea" className="logo" />
+        <button className="logo-btn" onClick={() => { setHome(true); try { sessionStorage.removeItem('orbix-entered'); } catch { /* ignore */ } window.scrollTo({ top: 0 }); }} title={tx('Ir al inicio', 'Go to home')}><img src="/brand/orbix-logo-primary.svg" alt="Orbix by Casiopea — inicio" className="logo" /></button>
         <nav className="topnav" aria-label="Navegación">
           {nav.map(([v, label]) => <button key={v} className={`tn ${view === v ? 'on' : ''}`} aria-current={view === v ? 'page' : undefined} onClick={() => setView(v)}>{label}</button>)}
         </nav>
@@ -73,8 +117,25 @@ export default function App() {
           <button className="lang" onClick={() => setTouring(true)}>{tx('Recorrido', 'Tour')}</button>
           <button className="lang" onClick={() => setLang(lang === 'es' ? 'en' : 'es')}>{lang === 'es' ? 'English' : 'Español'}</button>
           <button className="btn-s" onClick={doExport}>{tx('Exportar Excel', 'Export Excel')}</button>
+          {session
+            ? <div className="acct-wrap">
+                <button className="acct" aria-haspopup="menu" aria-expanded={acctOpen} onClick={() => setAcctOpen(!acctOpen)} title={session.user.email ?? ''}>
+                  <span className="acct-ini" aria-hidden="true">{(session.user.email ?? '?').slice(0, 1).toUpperCase()}</span><span className="acct-name">{active?.name ?? tx('Mi cuenta', 'My account')}</span>
+                </button>
+                {acctOpen && <div className="acct-menu" role="menu">
+                  <p className="acct-mail">{session.user.email}</p>
+                  {active && <p className="acct-role">{tx('Rol', 'Role')}: {active.role}</p>}
+                  {(workspaces?.length ?? 0) > 1 && workspaces!.map((w) => <button key={w.tenantId} role="menuitem" className={w.tenantId === active?.tenantId ? 'on' : ''} onClick={() => { setAcctOpen(false); openWorkspace(w); }}>{w.name}</button>)}
+                  <button role="menuitem" onClick={() => { setAcctOpen(false); setLoginMode('setpw'); }}>{tx('Cambiar contraseña', 'Change password')}</button>
+                  <button role="menuitem" onClick={leave}>{tx('Cerrar sesión', 'Sign out')}</button>
+                </div>}
+              </div>
+            : <button className="btn-o" onClick={() => setLoginMode('password')}>{tx('Entrar', 'Sign in')}</button>}
         </div>
       </header>
+      {session && active && <div className="ws-bar" role="status">{tx('Despacho', 'Firm')}: <b>{active.name}</b> · {tx('Los cambios todavía no se guardan en la nube: es el siguiente paso del desarrollo.', 'Changes are not saved to the cloud yet: that is the next development step.')}</div>}
+      {session && workspaces && !workspaces.length && <div className="ws-bar warn" role="status">{tx('Tu cuenta aún no pertenece a ningún despacho. Pide acceso a quien lo administra. Mientras tanto ves la demo.', 'Your account is not in any firm yet. Ask your administrator. Meanwhile you see the demo.')}</div>}
+      {cloudErr && <div className="ws-bar warn" role="alert">{cloudErr}</div>}
       <main className="main" key={view}>
         {view === 'panel' && <Panel db={db} lang={lang} id={entityId} setId={setEntityId} go={setView} onAdd={() => setAdding(true)} onEdit={() => setEditing(true)} />}
         {view === 'group' && <Group db={db} lang={lang} open={open} />}
@@ -84,14 +145,15 @@ export default function App() {
         {view === 'settings' && <SettingsView db={db} setDb={(d) => { setDb(d); if (!d.entities.find((x) => x.id === entityId)) setEntityId(d.entities[0]?.id ?? ''); }} lang={lang} log={log} />}
         {view === 'learn' && <Learn lang={lang} />}
         {view === 'audit' && <Audit db={db} lang={lang} />}
-        {editing && db.entities.some((x) => x.id === entityId) && <EditEntity db={db} entityId={entityId} lang={lang} onClose={() => setEditing(false)} onSave={(d, m) => { setDb({ ...d, audit: m ? [{ at: new Date().toISOString(), who: USER, action: m }, ...d.audit] : d.audit }); setEditing(false); }} onDelete={() => { const n = db.entities.find((x) => x.id === entityId)?.name ?? ''; const d = deleteEntity(db, entityId); setDb({ ...d, audit: [{ at: new Date().toISOString(), who: USER, action: `${tx('Sociedad eliminada', 'Company deleted')}: ${n}` }, ...d.audit] }); setEditing(false); setEntityId(d.entities[0]?.id ?? ''); }} />}
+        {editing && db.entities.some((x) => x.id === entityId) && <EditEntity db={db} entityId={entityId} lang={lang} onClose={() => setEditing(false)} onSave={(d, m) => { setDb({ ...d, audit: m ? [{ at: new Date().toISOString(), who, action: m }, ...d.audit] : d.audit }); setEditing(false); }} onDelete={() => { const n = db.entities.find((x) => x.id === entityId)?.name ?? ''; const d = deleteEntity(db, entityId); setDb({ ...d, audit: [{ at: new Date().toISOString(), who, action: `${tx('Sociedad eliminada', 'Company deleted')}: ${n}` }, ...d.audit] }); setEditing(false); setEntityId(d.entities[0]?.id ?? ''); }} />}
         {adding && <AddEntity db={db} lang={lang} onClose={() => setAdding(false)} onRead={() => { setAdding(false); setView('pilot'); }} onSave={(e, ps, hs, m) => { setDb((d) => ({ ...d, entities: [...d.entities, e], parties: [...d.parties, ...ps], holdings: [...d.holdings, ...hs] })); log(m); setAdding(false); open(e.id); }} />}
       </main>
       {touring && <Tour lang={lang} go={setView} onClose={() => setTouring(false)} />}
+      {loginModal}
       {palette && <Palette db={db} lang={lang} nav={nav} go={setView} open={open} onClose={() => setPalette(false)} />}
       <footer className="foot">
-        <span>{tx('Datos sintéticos · prototipo piloto · reglas normativas inactivas hasta validación jurídica (D02)', 'Synthetic data · pilot prototype · regulatory rules inactive until legal validation (D02)')}</span>
-        <button className="link" onClick={() => { setDb(reset()); setView('panel'); setEntityId('E1'); }}>{tx('Restablecer demo', 'Reset demo')}</button>
+        <span>{active ? tx('Datos del despacho · reglas normativas inactivas hasta validación jurídica (D02)', 'Firm data · regulatory rules inactive until legal validation (D02)') : tx('Datos sintéticos · demo pública · reglas normativas inactivas hasta validación jurídica (D02)', 'Synthetic data · public demo · regulatory rules inactive until legal validation (D02)')}</span>
+        {!active && <button className="link" onClick={() => { setDb(reset()); setView('panel'); setEntityId('E1'); }}>{tx('Restablecer demo', 'Reset demo')}</button>}
       </footer>
     </div>
   );

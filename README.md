@@ -59,7 +59,7 @@ Supabase (Postgres + RLS por organización) · Exportación a Excel
 ```
 
 - **Frontend:** React 19 + TypeScript + Vite, organigrama con React Flow + ELK. Publicado en Vercel.
-- **Datos:** Supabase con Row Level Security por organización. La demo pública es de solo lectura: cualquiera la ve, nadie sin cuenta puede escribir.
+- **Datos:** la demo pública usa datos sintéticos incluidos en la app (no toca ninguna base de datos). El piloto usa Supabase con Row Level Security por despacho y acceso solo por invitación: sin sesión y membresía no se lee ni escribe nada.
 - **IA:** el usuario conecta el proveedor que quiera; la clave vive solo en su navegador. Claude vía el SDK oficial de Anthropic.
 - **Documentos:** pdf.js y OCR local (nada sale del navegador si no se activa la IA); conector opcional a Docling para escaneos difíciles.
 

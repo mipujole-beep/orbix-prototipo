@@ -7,7 +7,6 @@ import { ListEditor } from './Edit';
 import { download } from './export';
 import { doclingHealth, getDoclingKey, setDoclingKey } from './docling';
 import { buildSupabaseSql } from './supabaseExport';
-import { loadDemoFromCloud } from './cloud';
 
 function Block({ n, title, intro, children }: { n: string; title: string; intro?: string; children: React.ReactNode }) {
   return (
@@ -125,11 +124,10 @@ export default function SettingsView({ db, setDb, lang, log }: { db: Db; setDb: 
         <div className="row"><button className="btn-o" disabled={JSON.stringify(parties) === JSON.stringify(db.parties)} onClick={() => { const ids = new Set(parties.map((p) => p.id)); const gone = db.parties.filter((p) => !ids.has(p.id)).map((p) => p.id); setDb({ ...db, parties: parties.filter((p) => p.name.trim()), holdings: db.holdings.filter((h) => !gone.includes(h.ownerId)) }); log(tx(`Personas actualizadas${gone.length ? ` (${gone.length} eliminada(s))` : ''}`, 'People updated')); setDataMsg(tx('Personas guardadas.', 'People saved.')); }}>{tx('Guardar personas', 'Save people')}</button></div>
       </Block>
 
-      <Block n="08" title={tx('Sus datos', 'Your data')} intro={tx('La demo pública se guarda en Supabase (solo lectura). Lo que usted edite vive solo en este navegador. Descargue un respaldo con frecuencia; si borra los datos del navegador sin respaldo, no se pueden recuperar.', 'All data lives in this browser only. Back up often.')}>
+      <Block n="08" title={tx('Sus datos', 'Your data')} intro={tx('La demo usa datos sintéticos incluidos en la app. Sin iniciar sesión, lo que usted edite vive solo en este navegador. Descargue un respaldo con frecuencia; si borra los datos del navegador sin respaldo, no se pueden recuperar.', 'All data lives in this browser only. Back up often.')}>
         <div className="row">
           <button className="btn-o" onClick={() => { download(`orbix-respaldo-${TODAY}.json`, JSON.stringify(db, null, 2), 'application/json'); log(tx('Respaldo descargado', 'Backup downloaded')); }}>{tx('Descargar respaldo', 'Download backup')}</button>
           <button className="btn-o" title={tx('Archivo SQL para pegar en Supabase › SQL Editor, después del esquema', 'SQL file for Supabase SQL Editor')} onClick={() => { download(`orbix-supabase-${TODAY}.sql`, buildSupabaseSql(db, s.orgName, crypto.randomUUID()), 'application/sql'); log(tx('Exportación para Supabase (SQL) descargada', 'Supabase SQL export downloaded')); }}>{tx('Descargar para Supabase (SQL)', 'Download for Supabase (SQL)')}</button>
-          <button className="btn-o" title={tx('Reemplaza los datos de este navegador por la demo pública guardada en Supabase', 'Replace with the public demo stored in Supabase')} onClick={async () => { setDataMsg(tx('Leyendo desde Supabase…', 'Reading from Supabase…')); try { const d = await loadDemoFromCloud(); setDb(d); setParties(d.parties); setDataMsg(tx(`Demo cargada desde Supabase: ${d.entities.length} sociedades.`, `Loaded from Supabase: ${d.entities.length} companies.`)); } catch (err) { setDataMsg((err as Error).message); } }}>{tx('Cargar la demo desde Supabase', 'Load demo from Supabase')}</button>
           <button className="btn-o" onClick={() => fileRef.current?.click()}>{tx('Restaurar un respaldo', 'Restore a backup')}</button>
           <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; try { const d = parseBackup(await f.text()); setDb({ ...d, audit: [{ at: new Date().toISOString(), who: 'Usuario demo (PO)', action: `Respaldo restaurado (${f.name})` }, ...d.audit] }); setParties(d.parties); setDataMsg(tx(`Respaldo restaurado: ${d.entities.length} sociedades.`, `Restored ${d.entities.length} companies.`)); } catch (err) { setDataMsg((err as Error).message); } }} />
           <button className="link" onClick={() => setDanger('reset')}>{tx('Volver al ejemplo', 'Reload sample')}</button>

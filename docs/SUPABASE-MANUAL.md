@@ -27,11 +27,14 @@ Esto crea las tablas (sociedades, personas, participaciones, poderes, asambleas,
    insert into public.memberships (tenant_id, user_id, role)
    select t.id, u.id, 'admin'
    from public.tenants t, auth.users u
-   where u.email = 'SU-CORREO-AQUÍ';
+   where t.id = 'ID-DEL-DESPACHO' and u.email = 'SU-CORREO-AQUÍ';
+   -- ¡Nunca omitir el filtro por t.id! Sin él la persona queda admin de TODOS los despachos (hallazgo D04 A-01).
    ```
    Roles: `admin`, `editor` (puede cambiar datos) o `lector` (solo consulta).
 
 ## Paso 4. Subir los datos
+> ⚠ Solo datos sintéticos. Hallazgo D04 C-01: este SQL usa llaves globales y puede escribir sobre filas de otro despacho (incluida la demo pública). No usar con datos reales hasta la migración 0003.
+
 1. En Orbix › **Ajustes** › *Sus datos*, escriba primero el nombre de su despacho en *General* y guarde.
 2. Pulse **Descargar para Supabase (SQL)**. Se descarga `orbix-supabase-AAAA-MM-DD.sql`.
 3. Ábralo y revise que solo contenga datos autorizados.
@@ -65,3 +68,40 @@ El archivo puede correrse de nuevo: actualiza los registros existentes en lugar 
 
 ## Estado actual (2026-12-11)
 Ya hecho: proyecto `orbix-piloto` creado, pasos 1–3 corridos (incluye `0002_public_demo.sql`) y demo sintética cargada. La app publicada lee esa demo sin cuenta.
+
+## Acceso (login) por invitación — v11 (2026-12-11, solo local, sin desplegar)
+
+La app ya tiene inicio de sesión con Supabase Auth: contraseña, enlace al correo, recuperar contraseña y crear contraseña al aceptar una invitación. **No hay registro público.** Sin sesión se ve la demo pública, igual que antes.
+
+### Configuración en el panel de Supabase (una sola vez, la hace la administradora)
+1. **Authentication → Sign In / Providers → Email**: dejar Email activo y **desactivar "Allow new users to sign up"**. Así solo entran las personas invitadas.
+2. **Authentication → URL Configuration**:
+   - Site URL: `https://orbix-prototipo.vercel.app`
+   - Redirect URLs: `https://orbix-prototipo.vercel.app` y `http://localhost:5180`
+3. Correo: el servidor de correo incluido en Supabase tiene un límite muy bajo (unos pocos correos por hora). Para el piloto real conviene configurar un SMTP propio (Authentication → Emails → SMTP).
+
+### Invitar a una persona y darle acceso a un despacho
+1. **Authentication → Users → Invite user**, con su correo. Le llega un enlace; al abrirlo, Orbix le pide crear su contraseña.
+2. En **SQL Editor** (cambia el correo y el nombre del despacho):
+```sql
+-- crea el despacho (una vez)
+insert into public.tenants (name) values ('Despacho de prueba') returning id;
+-- da acceso: rol 'admin', 'editor' o 'lector'
+insert into public.memberships (tenant_id, user_id, role)
+select t.id, u.id, 'admin' from public.tenants t, auth.users u
+where t.id = 'ID-QUE-DEVOLVIÓ-EL-INSERT' and u.email = 'persona@ejemplo.com';  -- filtrar siempre por t.id
+```
+Sin una fila en `memberships`, la persona entra pero no ve ningún dato (RLS).
+
+### Qué hace la app con la sesión
+- Al entrar, lee sus despachos (`memberships`) y carga los datos del despacho desde la nube.
+- Con un despacho activo, los datos **no se guardan en el navegador** (para no dejar información de clientes en el equipo).
+- **Pendiente (siguiente paso):** guardar los cambios en la nube. Requiere antes la migración 0003: hoy las tablas usan `id` como llave única global y dos despachos con la misma clave (p. ej. `E1`) chocarían; la llave debe ser `(tenant_id, id)`.
+- Datos reales: no antes de cerrar D04 (privacidad) y la checklist del piloto.
+
+## Estado actual (2026-12-11, v12) — demo fuera de Supabase
+- Decisión PO: la demo pública ya **no** usa Supabase; sus datos sintéticos vienen dentro de la app. `orbix-piloto` es ahora el proyecto **privado** del piloto.
+- Corridas en `orbix-piloto`: `0003_tenant_keys.sql` (llave `(tenant_id, id)`, bitácora firmada por quien inserta, membresías solo desde panel) y `0004_remove_public_demo.sql` (borra la organización demo, quita la lectura anónima y la columna `is_public_demo`). `0002` queda solo como historia; no volver a correrla.
+- Verificado: las 7 tablas tienen llave `(tenant_id, id)`; 0 organizaciones; anónimo recibe `42501 permission denied` al leer o escribir cualquier tabla.
+- Auth: registro público **desactivado** (`disable_signup: true`), confirmación de correo activa, Site URL `https://orbix-prototipo.vercel.app`, redirecciones a esa URL y a `http://localhost:5180`.
+- Pendiente: invitar a la primera persona y crear su despacho (sección "Invitar a una persona"); SMTP propio para el piloto.
