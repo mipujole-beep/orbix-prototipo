@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import type { Lang } from '../i18n';
 import { makeTx, monthName, shortDate } from './util';
+import { useSiteText } from '../site/context';
 
 const DAY = 86400000;
 const START = Date.UTC(2026, 11, 1);
@@ -23,6 +24,7 @@ const at = (v: number) => `${(v / SPAN) * 100}%`;
 
 export default function Timeline({ lang }: { lang: Lang }) {
   const tx = makeTx(lang);
+  const { t, e } = useSiteText(lang);
   const [today, setToday] = useState(14);
   const track = useRef<HTMLDivElement>(null);
   const handle = useRef<HTMLDivElement>(null);
@@ -53,15 +55,15 @@ export default function Timeline({ lang }: { lang: Lang }) {
   return (
     <section className="hm-sec hm-tl" aria-labelledby="hm-tl-h">
       <div className="hm-split">
-        <h2 id="hm-tl-h" className="hm-h2">{tx('Lo que vence, antes de que urja.', 'What expires, before it becomes urgent.')}</h2>
-        <p className="hm-lead">{tx('Poderes, consejos y comisarios por renovar y asambleas pendientes, en una sola línea de tiempo.', 'Powers, boards and auditors up for renewal and pending meetings, on one timeline.')}</p>
+        <h2 id="hm-tl-h" className="hm-h2" {...e('tl.title')}>{t('tl.title')}</h2>
+        <p className="hm-lead" {...e('tl.lead')}>{t('tl.lead')}</p>
       </div>
 
       <div className="tl-panel">
         <div className="tl-head">
-          <span className="tl-today">{tx('Hoy', 'Today')}: <b>{when}</b></span>
+          <span className="tl-today"><span {...e('tl.today')}>{t('tl.today')}</span>: <b>{when}</b></span>
           <span className="tl-sum" aria-live="polite">{tx(`${nDue} por vencer · ${nExp} vencidos`, `${nDue} expiring · ${nExp} expired`)}</span>
-          <span className="tl-fict">{tx('Fechas ficticias', 'Fictitious dates')}</span>
+          {t('tl.fict') && <span className="tl-fict" {...e('tl.fict')}>{t('tl.fict')}</span>}
         </div>
 
         <div className="tl-body">
@@ -99,7 +101,7 @@ export default function Timeline({ lang }: { lang: Lang }) {
             </div>
           </div>
         </div>
-        <p className="hm-note tl-help">{tx('Arrastra «hoy» o usa las flechas del teclado. El aviso empieza 60 días antes (ejemplo).', 'Drag “today” or use the arrow keys. The warning starts 60 days ahead (example).')}</p>
+        {t('tl.help') && <p className="hm-note tl-help" {...e('tl.help')}>{t('tl.help')}</p>}
       </div>
     </section>
   );

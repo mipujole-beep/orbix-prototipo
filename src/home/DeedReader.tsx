@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Lang } from '../i18n';
 import { makeTx } from './util';
+import { useSiteText } from '../site/context';
 
 type FState = 'prop' | 'ok' | 'fix';
 interface F { id: string; field: [string, string]; value: [string, string]; page: number }
@@ -14,6 +15,7 @@ const FIELDS: F[] = [
 
 export default function DeedReader({ lang }: { lang: Lang }) {
   const tx = makeTx(lang);
+  const { t, e } = useSiteText(lang);
   const [cur, setCur] = useState('apo');
   const [st, setSt] = useState<Record<string, FState>>({});
   const [edits, setEdits] = useState<Record<string, string>>({});
@@ -41,8 +43,8 @@ export default function DeedReader({ lang }: { lang: Lang }) {
   return (
     <section className="hm-sec hm-dr" aria-labelledby="hm-dr-h">
       <div className="hm-split">
-        <h2 id="hm-dr-h" className="hm-h2">{tx('La IA propone. Una persona aprueba.', 'AI proposes. A person approves.')}</h2>
-        <p className="hm-lead">{tx('Orbix propone cada dato con la cita del texto. Sin cita, no hay propuesta. Nada se guarda sin aprobación.', 'Orbix proposes each fact with a quote from the text. No quote, no proposal. Nothing is saved without approval.')}</p>
+        <h2 id="hm-dr-h" className="hm-h2" {...e('dr.title')}>{t('dr.title')}</h2>
+        <p className="hm-lead" {...e('dr.lead')}>{t('dr.lead')}</p>
       </div>
 
       <div className="dr-grid">
@@ -76,7 +78,7 @@ export default function DeedReader({ lang }: { lang: Lang }) {
             <button type="button" className="hm-btn sm" disabled={s === 'ok'} onClick={() => setSt({ ...st, [cur]: 'ok' })}>{tx('Aprobar', 'Approve')}</button>
             <button type="button" className="hm-btn sm ghost" onClick={() => setEditing(true)}>{tx('Corregir', 'Correct')}</button>
           </div>}
-          <p className="hm-note">{tx('Simulación: aquí no se guarda nada. Pasa el cursor o el foco por las frases resaltadas.', 'Simulation: nothing is saved here. Hover or focus the highlighted phrases.')}</p>
+          {t('dr.note') && <p className="hm-note" {...e('dr.note')}>{t('dr.note')}</p>}
           <p className="dr-none"><b>{tx('Duración de la sociedad', 'Company duration')}</b> — {tx('sin propuesta: este extracto no lo dice.', 'no proposal: this excerpt does not say.')}</p>
         </aside>
       </div>

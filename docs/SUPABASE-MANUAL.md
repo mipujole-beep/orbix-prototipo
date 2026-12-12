@@ -105,3 +105,28 @@ Sin una fila en `memberships`, la persona entra pero no ve ningún dato (RLS).
 - Verificado: las 7 tablas tienen llave `(tenant_id, id)`; 0 organizaciones; anónimo recibe `42501 permission denied` al leer o escribir cualquier tabla.
 - Auth: registro público **desactivado** (`disable_signup: true`), confirmación de correo activa, Site URL `https://orbix-prototipo.vercel.app`, redirecciones a esa URL y a `http://localhost:5180`.
 - Pendiente: invitar a la primera persona y crear su despacho (sección "Invitar a una persona"); SMTP propio para el piloto.
+
+## Panel del sitio (v20) — editar la página de inicio sin código
+El panel cambia los textos (español e inglés), el orden y la visibilidad de las secciones y el diseño de la página de inicio, siempre dentro del Brand Kit (colores de marca, Source Serif 4 / Instrument Sans, tamaños con límites). El logotipo no se edita.
+
+1. **Correr la migración.** Supabase › SQL Editor › pegar y ejecutar `supabase/migrations/0005_site_content.sql` (es idempotente). Crea `site_content` (filas `published` y `draft`), `site_content_versions` (historial) y `site_editors`. El público solo puede leer la versión publicada.
+2. **Crear la usuaria editora.** Authentication › Users › *Invite user* (o *Add user*) con su correo. No necesita pertenecer a un despacho.
+3. **Darle permiso de editora.** En el SQL Editor (es la última línea de 0005):
+   ```sql
+   insert into public.site_editors (user_id) select id from auth.users where email = 'CORREO-DE-LA-EDITORA';
+   ```
+4. **Abrir el panel:** https://orbix-prototipo.vercel.app/#panel (o, con la sesión iniciada, menú de cuenta › *Panel del sitio*).
+
+Cómo funciona:
+- **Guardar borrador** guarda en la fila `draft` (no lo ve el público). **Publicar** pide confirmación, actualiza `published` y deja una copia en el historial; pestaña *Historial* › *Restaurar en el borrador* recupera una versión anterior.
+- Sin sesión, sin permiso de editora o sin conexión, el panel abre en **modo local**: el borrador se guarda solo en ese navegador (`orbix-site-draft-v1`) y *Publicar* está desactivado. *Exportar JSON* / *Importar JSON* sirven para pasar un borrador a la editora.
+- Todo lo que entra (Supabase o archivo importado) se valida: textos solo como texto plano (se quita el HTML), con longitud máxima; colores, fuentes y anchos fuera de la lista se ignoran. Si la tabla no existe o falla la red, la página de inicio muestra los textos originales.
+
+## Métricas de visitas (v21) — propias y sin cookies
+1. **Correr la migración** `supabase/migrations/0006_site_visits.sql` en el SQL Editor, **después de 0005** (usa `is_site_editor()`). Crea la tabla `site_visits` (el público solo puede insertar) y la función `site_visit_stats(days)`, que solo pueden consultar las editoras del sitio.
+2. **Ver las métricas:** abrir el panel del sitio (`/#panel`) con una cuenta de editora › pestaña **Visitas**. Se elige el periodo (7, 30 o 90 días) y se ven visitas, sesiones, páginas por sesión, la gráfica diaria y las listas de páginas, origen, países, ciudades, dispositivos, idiomas y campañas (`?utm_source=`). Sin cuenta de editora el panel explica que hace falta iniciar sesión.
+3. El sitio público registra una visita al mostrarse el inicio (`/`) y otra al entrar a la demo (`/demo`), como máximo una por vista y por sesión de pestaña (`src/site/track.ts` → `api/visit.ts`).
+
+Qué se guarda: ruta, dominio del sitio de origen (no la URL completa), `utm_source`, país/región/ciudad aproximados que calcula Vercel, tipo de dispositivo, idioma del navegador y un identificador de sesión aleatorio que vive en `sessionStorage` (se borra al cerrar la pestaña).
+
+Qué **no** se guarda ni se cuenta: IP, cookies, identificadores persistentes, agente de usuario completo; tampoco se registran visitas desde entornos locales (`localhost`, `*.local`), del panel, de personas con sesión iniciada (el equipo), de navegadores con *Global Privacy Control* o *Do Not Track*, ni de bots conocidos. Las páginas legales (HTML estático) no se miden.

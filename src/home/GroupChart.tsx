@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Lang } from '../i18n';
 import { makeTx, num } from './util';
+import { useSiteText } from '../site/context';
 
 export type Mode = 'own' | 'sign' | 'due';
 interface N { id: string; name: string; form: string; x: number; y: number; parent?: string; pct?: number; signer: string; due?: [string, string] }
@@ -20,6 +21,7 @@ const fmt = (n: number) => num(n, 1);
 
 export default function GroupChart({ lang, mode, setMode, sel, setSel }: { lang: Lang; mode: Mode; setMode: (m: Mode) => void; sel: string; setSel: (s: string) => void }) {
   const tx = makeTx(lang);
+  const { t, e } = useSiteText(lang);
   const [touch, setTouch] = useState(false);
   useEffect(() => { setTouch(!!window.matchMedia && window.matchMedia('(hover: none)').matches); }, []);
   const path = chain(sel);
@@ -49,8 +51,8 @@ export default function GroupChart({ lang, mode, setMode, sel, setSel }: { lang:
   return (
     <figure id="hm-chart" className={`hm-chart m-${mode}`}>
       <div className="hm-stamp">
-        <span>{tx('Grupo de ejemplo · Ficticio', 'Sample group · Fictitious')}</span>
-        <span>{tx('Al 30 de noviembre de 2026', 'As of 30 November 2026')}</span>
+        <span {...e('hero.stamp')}>{t('hero.stamp')}</span>
+        <span {...e('hero.asOf')}>{t('hero.asOf')}</span>
       </div>
       <svg viewBox="0 0 520 340" role="group" aria-label={tx('Organigrama de ejemplo. Elige una sociedad.', 'Sample group chart. Choose a company.')}>
         {NODES.filter((n) => n.parent).map((n) => {
@@ -66,7 +68,7 @@ export default function GroupChart({ lang, mode, setMode, sel, setSel }: { lang:
         {mode === 'own' && litEdges.map((n, i) => (
           <path key={`${sel}-${n.id}`} className="hm-trace" d={edgePath(n)} pathLength={1} style={{ animationDelay: `${i * 70}ms` }} />
         ))}
-        <text x="22" y="322" className="hm-hint" aria-hidden="true">{touch ? tx('Toca una sociedad', 'Tap a company') : tx('Pasa el cursor por una sociedad', 'Hover over a company')}</text>
+        <text x="22" y="322" className="hm-hint" aria-hidden="true" {...e(touch ? 'hero.hintTouch' : 'hero.hintHover')}>{touch ? t('hero.hintTouch') : t('hero.hintHover')}</text>
         {NODES.map((n) => {
           const hot = mode === 'due' ? !!n.due : mode === 'own' ? onPath.has(n.id) : n.signer === s.signer;
           const sub = mode === 'sign' ? `${tx('Firma', 'Signs')}: ${n.signer}` : n.form;

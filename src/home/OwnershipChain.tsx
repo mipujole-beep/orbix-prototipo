@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Lang } from '../i18n';
 import { makeTx, pct, reducedMotion, useReveal } from './util';
+import { useSiteText } from '../site/context';
 
 const NODES = [
   { name: 'Persona Ficticia A', form: ['persona física', 'individual'] },
@@ -17,6 +18,7 @@ const parse = (s: string) => { const t = s.trim().replace(',', '.'); if (t === '
 
 export default function OwnershipChain({ lang }: { lang: Lang }) {
   const tx = makeTx(lang);
+  const { t, e } = useSiteText(lang);
   const [ref, rv] = useReveal<HTMLDivElement>();
   const [vals, setVals] = useState(['70', '51', '80']);
   const [lit, setLit] = useState(0);
@@ -34,12 +36,12 @@ export default function OwnershipChain({ lang }: { lang: Lang }) {
   return (
     <section className="hm-sec hm-ch" aria-labelledby="hm-ch-h">
       <div className="hm-split">
-        <h2 id="hm-ch-h" className="hm-h2">{tx('De la sociedad a la persona, paso a paso.', 'From the company to the person, step by step.')}</h2>
-        <p className="hm-lead">{tx('Participaciones directas e indirectas, multiplicadas a lo largo de la cadena, con la fuente de cada eslabón.', 'Direct and indirect stakes, multiplied along the chain, with the source of each link.')}</p>
+        <h2 id="hm-ch-h" className="hm-h2" {...e('ch.title')}>{t('ch.title')}</h2>
+        <p className="hm-lead" {...e('ch.lead')}>{t('ch.lead')}</p>
       </div>
 
       <div ref={ref} className={`ch-panel lit-${lit}`}>
-        <span className="ch-fict">{tx('Cadena ficticia', 'Fictitious chain')}</span>
+        {t('ch.fict') && <span className="ch-fict" {...e('ch.fict')}>{t('ch.fict')}</span>}
         <ol className="ch-row">
           {NODES.map((n, i) => (
             <li key={n.name} className={`ch-step ${i <= lit ? 'on' : ''}`}>
@@ -71,7 +73,7 @@ export default function OwnershipChain({ lang }: { lang: Lang }) {
           <p className="ch-read">{ok
             ? tx(`Persona Ficticia A tiene, de forma indirecta, ${pct(result)} de Logística.`, `Persona Ficticia A indirectly holds ${pct(result)} of Logística.`)
             : tx('Corrige el porcentaje marcado: debe estar entre 0 y 100.', 'Fix the marked percentage: it must be between 0 and 100.')}</p>
-          <p className="ch-law">{tx('La determinación la revisa y aprueba un abogado.', 'A lawyer reviews and approves the determination.')}</p>
+          <p className="ch-law" {...e('ch.law')}>{t('ch.law')}</p>
         </div>
       </div>
     </section>

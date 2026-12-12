@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Lang } from '../i18n';
 import { makeTx, reducedMotion, useReveal } from './util';
+import { useSiteText } from '../site/context';
 
 type K = 'prop' | 'rev' | 'ok' | 'wait';
 const ROWS: { d: [string, string]; t: string; who: [string, string]; what: [string, string]; k: K }[] = [
@@ -13,6 +14,7 @@ const ROWS: { d: [string, string]; t: string; who: [string, string]; what: [stri
 
 export default function Ledger({ lang }: { lang: Lang }) {
   const tx = makeTx(lang);
+  const { t, e } = useSiteText(lang);
   const [ref, rv] = useReveal<HTMLDivElement>();
   const [n, setN] = useState(rv === 'idle' ? ROWS.length : 0);
   // La bitácora se escribe una sola vez, renglón por renglón, al entrar en pantalla.
@@ -25,22 +27,18 @@ export default function Ledger({ lang }: { lang: Lang }) {
     return () => ts.forEach(clearTimeout);
   }, [rv]);
   const kl = (k: K) => (k === 'prop' ? tx('Propuesto', 'Proposed') : k === 'rev' ? tx('Revisado', 'Reviewed') : k === 'ok' ? tx('Aprobado', 'Approved') : tx('Inactiva', 'Inactive'));
-  const rules: [string, string][] = [
-    [tx('La IA propone, una persona aprueba.', 'AI proposes, a person approves.'), tx('Cada propuesta llega con su cita. Quien aprueba puede corregirla.', 'Each proposal comes with its quote. Whoever approves can correct it.')],
-    [tx('Las reglas legales se activan solo después de la revisión de un abogado.', 'Legal rules go live only after a lawyer reviews them.'), tx('Mientras tanto, quedan inactivas y se ven así.', 'Until then they stay inactive, and are shown as such.')],
-    [tx('Cada cambio queda en la bitácora, con fecha y autor.', 'Every change is logged, with date and author.'), tx('Lo que propuso la IA y lo que decidió una persona, por separado.', 'What AI proposed and what a person decided, kept apart.')],
-  ];
+  const rules = ['1', '2', '3'].map((k) => [`lg.r${k}h`, `lg.r${k}d`] as const);
 
   return (
     <section className="hm-sec hm-lg" aria-labelledby="hm-lg-h">
       <div className="lg-rules">
-        <h2 id="hm-lg-h" className="hm-h2">{tx('Reglas claras sobre los datos.', 'Clear rules about the data.')}</h2>
+        <h2 id="hm-lg-h" className="hm-h2" {...e('lg.title')}>{t('lg.title')}</h2>
         <ul>
-          {rules.map(([h, d]) => <li key={h}><b>{h}</b><span>{d}</span></li>)}
+          {rules.map(([h, d]) => <li key={h}><b {...e(h)}>{t(h)}</b><span {...e(d)}>{t(d)}</span></li>)}
         </ul>
       </div>
       <div ref={ref} className="lg-sheet">
-        <div className="lg-head"><span>{tx('Bitácora', 'Audit log')} · Comercial, S.A. de C.V.</span><span>{tx('Ficticio', 'Fictitious')}</span></div>
+        <div className="lg-head"><span><span {...e('lg.sheet')}>{t('lg.sheet')}</span> · Comercial, S.A. de C.V.</span><span>{tx('Ficticio', 'Fictitious')}</span></div>
         <table>
           <caption className="hm-sr">{tx('Bitácora ficticia de cambios', 'Fictitious change log')}</caption>
           <thead><tr><th scope="col">{tx('Fecha', 'Date')}</th><th scope="col">{tx('Autor', 'Author')}</th><th scope="col">{tx('Cambio', 'Change')}</th><th scope="col">{tx('Estado', 'Status')}</th></tr></thead>

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Lang } from '../i18n';
 import { makeTx, reducedMotion } from './util';
+import { useSiteText } from '../site/context';
 
 // Cinco objetos sueltos (antes) que terminan como filas de una ficha (después). Posiciones en % del escenario.
 interface Piece { id: string; b: [number, number, number, number, number]; a: [number, number, number, number] }
@@ -16,6 +17,7 @@ const ramp = (p: number, from: number, to: number) => clamp((p - from) / (to - f
 
 export default function BeforeAfter({ lang }: { lang: Lang }) {
   const tx = makeTx(lang);
+  const { t, e, preview } = useSiteText(lang);
   const stage = useRef<HTMLDivElement>(null);
   const shot = useRef<HTMLElement>(null);
   const [p, setP] = useState(0);
@@ -24,7 +26,7 @@ export default function BeforeAfter({ lang }: { lang: Lang }) {
   // Ligado al desplazamiento (sin secuestrarlo): la posición del escenario en pantalla decide cuánto se ordena.
   useEffect(() => {
     if (manual) return;
-    if (reducedMotion()) { setP(1); return; }
+    if (reducedMotion() || preview) { setP(1); return; }
     let raf = 0;
     const read = () => {
       raf = 0;
@@ -38,7 +40,7 @@ export default function BeforeAfter({ lang }: { lang: Lang }) {
     window.addEventListener('scroll', on, { passive: true });
     window.addEventListener('resize', on);
     return () => { window.removeEventListener('scroll', on); window.removeEventListener('resize', on); if (raf) cancelAnimationFrame(raf); };
-  }, [manual]);
+  }, [manual, preview]);
 
   const choose = (v: number) => { setManual(true); setP(v); };
   const seeResult = () => {
@@ -73,14 +75,14 @@ export default function BeforeAfter({ lang }: { lang: Lang }) {
   return (
     <section className="hm-sec hm-ba" aria-labelledby="hm-ba-h">
       <div className="hm-ba-copy">
-        <h2 id="hm-ba-h" className="hm-h2">{tx('Hoy, la respuesta está repartida en cinco lugares.', 'Today, the answer is spread across five places.')}</h2>
-        <p className="hm-lead">{tx('Escrituras en PDF, un Excel de accionistas, actas en una carpeta, poderes en el correo. Un poder vence y nadie lo nota.', 'Deeds as PDFs, a shareholder spreadsheet, minutes in a folder, powers in an inbox. A power expires and no one notices.')}</p>
-        <div className="hm-seg" role="group" aria-label={tx('Comparar', 'Compare')}>
-          <button type="button" aria-pressed={!after} onClick={() => choose(0)}>{tx('Como está hoy', 'As it is today')}</button>
-          <button type="button" aria-pressed={after} onClick={() => choose(1)}>{tx('En Orbix', 'In Orbix')}</button>
+        <h2 id="hm-ba-h" className="hm-h2" {...e('ba.title')}>{t('ba.title')}</h2>
+        <p className="hm-lead" {...e('ba.lead')}>{t('ba.lead')}</p>
+        <div className="hm-seg" role="group" aria-label={t('ba.compare')}>
+          <button type="button" aria-pressed={!after} onClick={() => choose(0)} {...e('ba.today')}>{t('ba.today')}</button>
+          <button type="button" aria-pressed={after} onClick={() => choose(1)} {...e('ba.orbix')}>{t('ba.orbix')}</button>
         </div>
-        <p className="hm-note">{tx('Al bajar, los papeles se acomodan en la ficha. Datos ficticios.', 'As you scroll, the papers settle into the record. Fictitious data.')}</p>
-        <button type="button" className="hm-btn ghost" onClick={seeResult}>{tx('Ver el resultado', 'See the result')}</button>
+        {t('ba.note') && <p className="hm-note" {...e('ba.note')}>{t('ba.note')}</p>}
+        <button type="button" className="hm-btn ghost" onClick={seeResult} {...e('ba.seeResult')}>{t('ba.seeResult')}</button>
       </div>
 
       <div ref={stage} className={`ba-stage ${manual ? 'manual' : ''}`} style={vars} aria-label={after ? tx('Ficha ordenada de Comercial, S.A. de C.V. (ficticia)', 'Ordered record for Comercial, S.A. de C.V. (fictitious)') : tx('Documentos sueltos (ficticios)', 'Loose documents (fictitious)')} role="img">
@@ -99,9 +101,9 @@ export default function BeforeAfter({ lang }: { lang: Lang }) {
 
       <figure ref={shot} tabIndex={-1} className="hm-shot">
         <div className="hm-frame">
-          <img src="/img/orbix-ficha.png" alt={tx('Ficha de una sociedad en Orbix: datos generales y lo que hay que atender.', 'A company record in Orbix: key facts and what needs attention.')} width="1800" height="829" loading="lazy" />
+          <img src="/img/orbix-ficha.png" alt={t('ba.shotAlt')} width="1800" height="829" loading="lazy" />
         </div>
-        <figcaption>{tx('El resultado: la ficha de una sociedad en la demo. Captura con datos ficticios.', 'The result: a company record in the demo. Screenshot with fictitious data.')}</figcaption>
+        {t('ba.caption') && <figcaption {...e('ba.caption')}>{t('ba.caption')}</figcaption>}
       </figure>
     </section>
   );

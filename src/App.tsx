@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { Db, Entity, load, save, reset, powerLifecycle, nameOf, holdingFraction, fmtPct, ownershipChains, capitalReconciles, totalUnits, Power, TODAY, complianceMatrix, organStatus, Light, Organ } from './data';
 import { Lang, t, evLabel, stLabel, Key } from './i18n';
@@ -19,6 +19,12 @@ import { extractPdfText } from './pdf';
 import { ocrPdf, ocrImage, buildScannedSample, type OcrResult } from './ocr';
 import { convertWithDocling } from './docling';
 import { Tour, Palette, tourSeen } from './Extras';
+import { DEFAULT_CONTENT, type SiteContent } from './site/content';
+import { loadPublished, isSiteEditor } from './site/store';
+import { trackVisit } from './site/track';
+
+// El panel del sitio se carga solo al abrir #panel (no pesa en la página pública).
+const Editor = lazy(() => import('./site/Editor'));
 
 type View = 'panel' | 'group' | 'chart' | 'powers' | 'pilot' | 'learn' | 'audit' | 'settings';
 const USER = 'Usuario demo (PO)';
@@ -73,6 +79,15 @@ export default function App() {
     loadTenant(w.tenantId).then((d) => { localStorage.setItem('orbix-ws-v1', w.tenantId); setActive(w); setDb(d); setEntityId(d.entities[0]?.id ?? ''); })
       .catch((e) => setCloudErr(String(e instanceof Error ? e.message : e)));
   };
+  // Contenido publicado de la página de inicio: se muestran los predeterminados al instante y se cambian al llegar.
+  const [site, setSite] = useState<SiteContent>(DEFAULT_CONTENT);
+  useEffect(() => { let alive = true; loadPublished().then((c) => { if (alive) setSite(c); }); return () => { alive = false; }; }, []);
+  // Panel del sitio: …/#panel. El enlace en el menú de cuenta solo aparece para editoras del sitio.
+  const [panel, setPanel] = useState(() => window.location.hash === '#panel');
+  useEffect(() => { const h = () => setPanel(window.location.hash === '#panel'); window.addEventListener('hashchange', h); return () => window.removeEventListener('hashchange', h); }, []);
+  const [siteEditor, setSiteEditor] = useState(false);
+  useEffect(() => { if (!userId) { setSiteEditor(false); return; } let alive = true; isSiteEditor().then((v) => { if (alive) setSiteEditor(v); }); return () => { alive = false; }; }, [userId]);
+  const exitPanel = () => { history.replaceState(null, '', window.location.pathname + window.location.search); setPanel(false); window.scrollTo({ top: 0 }); };
   const leave = async () => { setAcctOpen(false); await signOut(); setSession(null); };
   const [lang, setLang] = useState<Lang>(() => getSettings().defaultLang);
   const [view, setView] = useState<View>('panel');
@@ -84,6 +99,8 @@ export default function App() {
   const [home, setHome] = useState(() => { if (window.location.hash === '#demo') return false; try { return sessionStorage.getItem('orbix-entered') !== '1'; } catch { return true; } });
   const enter = (withTour: boolean) => { try { sessionStorage.setItem('orbix-entered', '1'); } catch { /* ignore */ } setHome(false); window.scrollTo({ top: 0 }); if (withTour && !tourSeen()) setTouring(true); };
   const [touring, setTouring] = useState(false);
+  // Métricas de visitas sin cookies (src/site/track.ts): inicio y entrada a la demo; nunca el panel ni al equipo con sesión.
+  useEffect(() => { if (!panel) trackVisit(home ? '/' : '/demo', { signedIn: !!session }); }, [panel, home, session]);
   const [palette, setPalette] = useState(false);
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPalette((p) => !p); } };
@@ -101,8 +118,9 @@ export default function App() {
   const doExport = () => { download(`orbix-corporate-chart-${TODAY}-${lang}.xls`, buildWorkbook(db, lang), 'application/vnd.ms-excel'); log(tx('Exportación Corporate Chart (Excel)', 'Corporate Chart export (Excel)')); };
 
   const loginModal = loginMode && <Login lang={lang} initialMode={loginMode} onClose={() => setLoginMode(null)} onDone={() => { setLoginMode(null); enter(false); }} />;
+  if (panel) return <Suspense fallback={<p className="se-note" role="status" style={{ padding: 24 }}>Cargando el panel del sitio…</p>}><Editor initialLang={lang} published={site} onExit={exitPanel} onPublished={setSite} /></Suspense>;
   if (home) return <>
-    <Home lang={lang} setLang={setLang} signedIn={!!session} onDemo={() => enter(!session)} onLogin={() => setLoginMode('password')} onSignedIn={() => enter(false)} />
+    <Home lang={lang} setLang={setLang} content={site} signedIn={!!session} onDemo={() => enter(!session)} onLogin={() => setLoginMode('password')} onSignedIn={() => enter(false)} />
     {loginModal}
   </>;
 
@@ -127,6 +145,7 @@ export default function App() {
                   <p className="acct-mail">{session.user.email}</p>
                   {active && <p className="acct-role">{tx('Rol', 'Role')}: {active.role}</p>}
                   {(workspaces?.length ?? 0) > 1 && workspaces!.map((w) => <button key={w.tenantId} role="menuitem" className={w.tenantId === active?.tenantId ? 'on' : ''} onClick={() => { setAcctOpen(false); openWorkspace(w); }}>{w.name}</button>)}
+                  {siteEditor && <button role="menuitem" onClick={() => { setAcctOpen(false); window.location.hash = 'panel'; }}>{tx('Panel del sitio', 'Site panel')}</button>}
                   <button role="menuitem" onClick={() => { setAcctOpen(false); setLoginMode('setpw'); }}>{tx('Cambiar contraseña', 'Change password')}</button>
                   <button role="menuitem" onClick={leave}>{tx('Cerrar sesión', 'Sign out')}</button>
                 </div>}
