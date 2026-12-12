@@ -1,0 +1,32 @@
+:root{--ink:#29213B;--mint:#82CCB8;--mint-dark:#236B58;--apricot:#F8A86C;--oat:#F9F5EE;--muted:#6b6478;--line:#e6e0ea}
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.65 "Instrument Sans",Arial,Helvetica,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:760px;margin:0 auto;padding:0 22px}
+header.top{border-bottom:1px solid var(--line)}
+header.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:18px;padding-bottom:18px}
+header.top img{height:30px;display:block}
+nav.docs{display:flex;gap:18px;flex-wrap:wrap;font-size:14px}
+nav.docs a{color:var(--muted);text-decoration:none;padding:2px 0;border-bottom:2px solid transparent}
+nav.docs a:hover{color:var(--ink)}
+nav.docs a[aria-current=page]{color:var(--ink);border-bottom-color:var(--mint)}
+main{padding:48px 0 64px}
+h1{font:400 clamp(32px,5vw,44px)/1.1 "Source Serif 4",Georgia,serif;letter-spacing:-.01em;margin:0 0 10px}
+.meta{color:var(--muted);font-size:14px;margin:0 0 26px}
+.note{background:var(--oat);border-left:3px solid var(--apricot);border-radius:6px;padding:14px 16px;font-size:14.5px;margin:0 0 34px}
+h2{font:500 22px/1.3 "Source Serif 4",Georgia,serif;margin:38px 0 8px;scroll-margin-top:16px}
+h3{font-size:16px;margin:22px 0 4px}
+p,li{max-width:68ch}
+ul{padding-left:20px}
+li{margin:4px 0}
+a{color:var(--mint-dark)}
+a:focus-visible{outline:2px solid var(--mint-dark);outline-offset:2px;border-radius:2px}
+mark.pend{background:#fdebd9;color:var(--ink);padding:0 4px;border-radius:3px}
+table{border-collapse:collapse;width:100%;font-size:14.5px;margin:10px 0}
+th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--line)}
+th{font-weight:600;font-size:13px;color:var(--muted)}
+code{font-size:13px;background:var(--oat);padding:1px 5px;border-radius:4px}
+.toc{font-size:14.5px;columns:2;column-gap:28px;padding-left:18px;margin:0 0 10px}
+footer.foot{border-top:1px solid var(--line);color:var(--muted);font-size:13px}
+footer.foot .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-top:18px;padding-bottom:26px}
+@media (max-width:560px){.toc{columns:1}table,thead,tbody,tr,th,td{display:block}thead{display:none}td{border:0;padding:2px 0}tr{border-bottom:1px solid var(--line);padding:8px 0}}
+@media print{header.top nav,footer.foot{display:none}.note{border:1px solid #ccc}}

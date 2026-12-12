@@ -7,6 +7,7 @@ import { loadTenant } from './cloud';
 import { currentSession, onAuth, myWorkspaces, signOut, ARRIVED_TO_SET_PASSWORD, type Workspace } from './auth';
 import Login from './Login';
 import Home from './Home';
+import LegalLinks from './LegalLinks';
 import { extractAuto, SAMPLE_POWER, SAMPLE_CONSTITUTION, REQUIRED, CONST_REQUIRED, CONST_LABELS, ExtractionResult, DocType } from './extract';
 import { PROVIDERS, providerInfo, getKey, extractWithAi, type AiSettings, type ProviderId } from './ai';
 import Chart from './Chart';
@@ -154,6 +155,7 @@ export default function App() {
       <footer className="foot">
         <span>{active ? tx('Datos del despacho · reglas normativas inactivas hasta validación jurídica (D02)', 'Firm data · regulatory rules inactive until legal validation (D02)') : tx('Datos sintéticos · demo pública · reglas normativas inactivas hasta validación jurídica (D02)', 'Synthetic data · public demo · regulatory rules inactive until legal validation (D02)')}</span>
         {!active && <button className="link" onClick={() => { setDb(reset()); setView('panel'); setEntityId('E1'); }}>{tx('Restablecer demo', 'Reset demo')}</button>}
+        <LegalLinks lang={lang} className="foot-legal" />
       </footer>
     </div>
   );

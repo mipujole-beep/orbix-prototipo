@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import type { Lang } from './i18n';
 import { signInWithPassword } from './auth';
+import LegalLinks from './LegalLinks';
 import GroupChart, { type Mode } from './home/GroupChart';
 import BeforeAfter from './home/BeforeAfter';
 import Timeline from './home/Timeline';
@@ -75,14 +76,21 @@ export default function Home({ lang, setLang, onDemo, onLogin, onSignedIn, signe
                 <button type="button" className="hm-link" onClick={onLogin}>{tx('¿Olvidaste tu contraseña?', 'Forgot your password?')}</button>
               </div>
               {err && <p className="hm-err" role="alert">{err}</p>}
+              <p className="hm-form-legal">{tx('Al entrar aceptas los ', 'By signing in you accept the ')}<a href="/legal/terminos.html" target="_blank" rel="noopener noreferrer">{tx('Términos y condiciones', 'Terms and conditions')}</a>{tx(' y el ', ' and the ')}<a href="/legal/privacidad.html" target="_blank" rel="noopener noreferrer">{tx('Aviso de privacidad', 'Privacy notice')}</a>.</p>
             </form>
           </div>}
         </section>
       </main>
 
       <footer className="hm-foot">
-        <span>Orbix by Casiopea</span>
-        <span>{tx('La IA propone, una persona aprueba. Las reglas legales se activan solo después de la revisión de un abogado.', 'AI proposes, a person approves. Legal rules go live only after a lawyer reviews them.')}</span>
+        <div className="hm-foot-row">
+          <span className="hm-foot-brand">Orbix by Casiopea</span>
+          <LegalLinks lang={lang} className="hm-legal" />
+        </div>
+        <div className="hm-foot-row sub">
+          <span>{tx('La IA propone, una persona aprueba. Las reglas legales se activan solo después de la revisión de un abogado.', 'AI proposes, a person approves. Legal rules go live only after a lawyer reviews them.')}</span>
+          <span className="hm-cooked">{tx('Cocinado ', 'Slow-cooked ')}<em>{tx('a fuego lento', '')}</em>{tx(' en el Hackathon Lawgic 2026', 'at the Lawgic Hackathon 2026')}</span>
+        </div>
       </footer>
     </div>
   );

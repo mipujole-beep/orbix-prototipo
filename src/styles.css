@@ -724,3 +724,20 @@ kbd{font:600 11px/1 var(--font-ui);padding:4px 6px;border:1px solid var(--line);
   .lg-sheet tbody tr.out{opacity:1;transform:none}
   .ch-term{opacity:1}
 }
+/* v19 — documentos legales y pie */
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.hm-foot{display:block}
+.hm-foot-row{display:flex;justify-content:space-between;align-items:baseline;gap:10px 24px;flex-wrap:wrap}
+.hm-foot-row.sub{margin-top:10px;font-size:12.5px}
+.hm-foot-brand{color:var(--ink);font-weight:500}
+.hm-legal,.foot-legal{display:flex;gap:6px 18px;flex-wrap:wrap}
+.hm-legal a,.foot-legal a{color:var(--muted);text-decoration:none;border-bottom:1px solid transparent;transition:color .2s,border-color .2s}
+.hm-legal a:hover,.foot-legal a:hover{color:var(--ink);border-bottom-color:var(--mint)}
+.hm-legal a:focus-visible,.foot-legal a:focus-visible,.hm-form-legal a:focus-visible{outline:2px solid var(--mint-dark);outline-offset:2px;border-radius:2px}
+.hm-cooked{font-family:var(--font-ed);font-style:italic;font-size:13.5px;color:var(--muted);cursor:default}
+.hm-cooked em{font-style:italic;background:linear-gradient(var(--apricot),var(--apricot)) 0 100%/0 2px no-repeat;transition:background-size .4s ease,color .4s}
+.hm-cooked:hover em{background-size:100% 2px;color:#a35a1f}
+.hm-form-legal{grid-column:1/-1;margin:0;font-size:12.5px;color:var(--muted)}
+.hm-form-legal a{color:var(--mint-dark)}
+.foot-legal{margin-left:auto}
+@media (prefers-reduced-motion:reduce){.hm-cooked em,.hm-legal a,.foot-legal a{transition:none}}
