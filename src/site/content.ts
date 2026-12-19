@@ -79,7 +79,7 @@ export const TEXT_DEFS: TextDef[] = [
   T('close', 'close.title', 'Título del cierre', 'Recorre un grupo de ejemplo completo.', 'Walk through a complete sample group.', { long: true }),
   T('close', 'close.body', 'Párrafo del cierre', 'Cinco sociedades ficticias, con sus fichas, organigrama, poderes y vencimientos. Sin crear cuenta.', 'Five fictitious companies, with their records, chart, powers and deadlines. No account needed.', { long: true }),
   T('close', 'close.cta', 'Botón del cierre', 'Ver la demo', 'See the demo'),
-  T('close', 'access.title', 'Título del acceso', 'Acceso para despachos', 'Firm sign-in'),
+  T('close', 'access.title', 'Título del acceso', 'Acceso para empresas', 'Company sign-in'),
   T('close', 'access.body', 'Párrafo del acceso', 'Si tu despacho ya usa Orbix, entra con tu correo y contraseña. El acceso es por invitación.', 'If your firm already uses Orbix, sign in with your email and password. Access is by invitation.', { long: true }),
   T('close', 'access.email', 'Etiqueta «Correo»', 'Correo', 'Email'),
   T('close', 'access.password', 'Etiqueta «Contraseña»', 'Contraseña', 'Password'),
